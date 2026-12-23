@@ -4,6 +4,11 @@ import Home from './pages/Home';
 import Gallery from './pages/Gallery';
 import Studio from './pages/Studio';
 import Pricing from './pages/Pricing';
+import Tools from './pages/Tools';
+import Classes from './pages/Classes';
+import Member from './pages/Member';
+import Support from './pages/Support';
+import Legal from './pages/Legal';
 
 function NotFound() {
   return (
@@ -31,6 +36,11 @@ export default function App() {
         <Route path="/gaya" element={<Gallery />} />
         <Route path="/studio" element={<Studio />} />
         <Route path="/pricing" element={<Pricing />} />
+        <Route path="/tools" element={<Tools />} />
+        <Route path="/kelas" element={<Classes />} />
+        <Route path="/member" element={<Member />} />
+        <Route path="/bantuan" element={<Support />} />
+        <Route path="/legal" element={<Legal />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Layout>

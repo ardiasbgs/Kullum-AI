@@ -8,7 +8,12 @@ function ScrollManager() {
     '/': 'Kullum AI — Dari ide jadi konten yang siap',
     '/gaya': 'Galeri Gaya — Kullum AI',
     '/studio': 'Studio Konsep — Kullum AI',
-    '/pricing': 'Paket & Harga — Kullum AI'
+    '/pricing': 'Paket & Harga — Kullum AI',
+    '/tools': 'Modul Produksi — Kullum AI',
+    '/kelas': 'Kelas — Kullum AI',
+    '/member': 'Area Member — Kullum AI',
+    '/bantuan': 'Bantuan — Kullum AI',
+    '/legal': 'Dokumen Legal — Kullum AI'
   };
 
   useEffect(() => {
@@ -73,10 +78,11 @@ function Header() {
         </button>
         <nav className={`primary-nav${open ? ' is-open' : ''}`} id="primary-nav" aria-label="Navigasi utama">
           <NavLink to="/" end>Beranda</NavLink>
+          <NavLink to="/tools">Tool</NavLink>
           <NavLink to="/gaya">Galeri</NavLink>
           <NavLink to="/studio">Studio</NavLink>
           <NavLink to="/pricing">Harga</NavLink>
-          <Link className="button button-small button-primary nav-cta" to="/studio">Buka Studio</Link>
+          <Link className="button button-small button-primary nav-cta" to="/member">Member</Link>
         </nav>
       </div>
     </header>
@@ -94,9 +100,12 @@ function Footer() {
         <div>
           <h3>Produk</h3>
           <div className="footer-links">
+            <Link to="/tools">Modul produksi</Link>
             <Link to="/gaya">Galeri gaya</Link>
             <Link to="/studio">Studio</Link>
             <Link to="/pricing">Paket</Link>
+            <Link to="/kelas">Kelas</Link>
+            <Link to="/member">Member</Link>
           </div>
         </div>
         <div>
@@ -105,6 +114,8 @@ function Footer() {
             <Link to="/#cara-kerja">Cara kerja</Link>
             <Link to="/#fitur">Fitur</Link>
             <Link to="/#faq">FAQ</Link>
+            <Link to="/bantuan">Bantuan</Link>
+            <Link to="/legal">Legal</Link>
           </div>
         </div>
       </div>

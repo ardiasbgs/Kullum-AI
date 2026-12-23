@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Toast from '../components/Toast';
+import usePublicConfig from '../hooks/usePublicConfig';
 import { templates } from '../data/templates';
 import { copyText, downloadText, storage } from '../utils/browser';
 import { buildConcept, formatTime, plainText, slugify } from '../utils/concept';
+import { submitMediaJob } from '../utils/media';
 
 export default function Studio() {
   const [searchParams] = useSearchParams();
@@ -14,6 +16,9 @@ export default function Studio() {
   const [duration, setDuration] = useState(30);
   const [format, setFormat] = useState('9:16');
   const [audience, setAudience] = useState('');
+  const [sourceType, setSourceType] = useState('none');
+  const [sourceFile, setSourceFile] = useState(null);
+  const [sourceUrl, setSourceUrl] = useState('');
   const [concept, setConcept] = useState(null);
   const [activeTab, setActiveTab] = useState('script');
   const [previewIndex, setPreviewIndex] = useState(0);
@@ -21,6 +26,8 @@ export default function Studio() {
   const [toastMessage, setToastMessage] = useState('');
   const [formStatus, setFormStatus] = useState('');
   const requestedPlan = searchParams.get('plan') || storage.get('kullum:plan');
+  const requestedTool = searchParams.get('tool');
+  const config = usePublicConfig();
   const closeToast = useCallback(() => setToastMessage(''), []);
 
   useEffect(() => {
@@ -38,7 +45,7 @@ export default function Studio() {
     return () => clearInterval(timer);
   }, [playing, concept]);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setFormStatus('');
     const nextConcept = buildConcept({ templateId, topic, tone, duration: Number(duration), format, audience });
@@ -52,6 +59,14 @@ export default function Studio() {
       template: nextConcept.template.id,
       updatedAt: new Date().toISOString()
     });
+    if (sourceType !== 'none') {
+      try {
+        const result = await submitMediaJob({ config, sourceType, file: sourceFile, sourceUrl, concept: nextConcept });
+        setToastMessage(result?.jobId ? `Job AI ${result.jobId} berhasil dibuat.` : 'Permintaan media berhasil dikirim ke backend.');
+      } catch (error) {
+        setToastMessage(`Konsep lokal tetap dibuat. ${error.message}`);
+      }
+    }
     if (window.innerWidth < 1080) {
       setTimeout(() => document.getElementById('output-content')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
     }
@@ -89,9 +104,12 @@ export default function Studio() {
           <h1>Ubah ide jadi konsep konten.</h1>
           <p>Isi detail proyek, lalu dapatkan naskah, storyboard, caption, dan kalender tujuh hari dalam satu alur.</p>
         </div>
-        {requestedPlan && ['free', 'creator', 'studio'].includes(requestedPlan) && (
-          <span className="badge badge-primary">Paket {requestedPlan.charAt(0).toUpperCase()}{requestedPlan.slice(1)}</span>
-        )}
+        <div className="tag-list">
+          {requestedPlan && ['free', 'creator', 'studio'].includes(requestedPlan) && (
+            <span className="badge badge-primary">Paket {requestedPlan.charAt(0).toUpperCase()}{requestedPlan.slice(1)}</span>
+          )}
+          {requestedTool && <span className="badge">Tool: {requestedTool}</span>}
+        </div>
       </section>
 
       <section className="container studio-layout" aria-label="Studio konsep konten">
@@ -136,8 +154,28 @@ export default function Studio() {
             <label htmlFor="audience">Target audiens <span>(opsional)</span></label>
             <input id="audience" type="text" maxLength="80" placeholder="Contoh: pemula yang baru mulai ngopi" value={audience} onChange={(event) => setAudience(event.target.value)} />
           </div>
+          <div className="field">
+            <label htmlFor="source-type">Sumber media <span>(opsional)</span></label>
+            <select id="source-type" value={sourceType} onChange={(event) => setSourceType(event.target.value)}>
+              <option value="none">Tanpa media</option>
+              <option value="file">Upload foto atau rekaman</option>
+              <option value="url">Link video atau referensi</option>
+            </select>
+          </div>
+          {sourceType === 'file' && (
+            <div className="field">
+              <label htmlFor="source-file">Pilih file</label>
+              <input id="source-file" type="file" accept="image/*,video/*" onChange={(event) => setSourceFile(event.target.files?.[0] || null)} />
+            </div>
+          )}
+          {sourceType === 'url' && (
+            <div className="field">
+              <label htmlFor="source-url">URL HTTPS</label>
+              <input id="source-url" type="url" placeholder="https://youtube.com/watch?v=..." value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} required />
+            </div>
+          )}
           <button className="button button-primary button-full" type="submit">Buat konsep <span aria-hidden="true">→</span></button>
-          <p className="form-note">Konsep dibuat dari template lokal di browser. Belum ada render video AI atau pembayaran otomatis.</p>
+          <p className="form-note">AI: {config.aiEnabled ? 'terhubung' : 'belum dikonfigurasi'} · Storage: {config.storageEnabled ? 'terhubung' : 'belum dikonfigurasi'}. Konsep lokal tetap tersedia.</p>
           <p className="form-status" role="status" aria-live="polite">{formStatus}</p>
         </form>
 

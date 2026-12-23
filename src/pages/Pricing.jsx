@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import usePublicConfig from '../hooks/usePublicConfig';
+import { postJSON } from '../utils/api';
 import { storage } from '../utils/browser';
 
 const plans = [
@@ -51,17 +53,34 @@ const comparison = [
 ];
 
 const faqs = [
-  { question: 'Apakah pembayaran sudah aktif?', answer: 'Belum. Tombol paket saat ini menyimpan pilihan dan membuka Studio sebagai demo alur pemilihan paket.' },
+  { question: 'Apakah pembayaran sudah aktif?', answer: 'Aktif setelah adapter payment dikonfigurasi. Tombol akan mengarahkan pengguna ke checkout provider melalui backend.' },
   { question: 'Bagaimana cara mengganti periode?', answer: 'Gunakan tombol Bulanan atau Tahunan di atas kartu harga untuk melihat perbandingan nominal.' },
   { question: 'Apakah konsep tersimpan di server?', answer: 'Tidak. Fitur simpan proyek menggunakan localStorage pada browser yang sama.' }
 ];
 
 export default function Pricing() {
   const [billing, setBilling] = useState('monthly');
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState('');
+  const config = usePublicConfig();
   const navigate = useNavigate();
 
-  const choosePlan = (plan) => {
+  const choosePlan = async (plan) => {
     storage.set('kullum:plan', plan);
+    setMessage('');
+    if (plan !== 'free' && config.paymentsEnabled) {
+      setLoading(plan);
+      try {
+        const data = await postJSON('/api/payments/checkout', { plan, period: billing });
+        if (!data.checkoutUrl) throw new Error('Provider tidak mengembalikan checkout URL.');
+        window.location.assign(data.checkoutUrl);
+        return;
+      } catch (error) {
+        setMessage(error.message);
+        setLoading('');
+        return;
+      }
+    }
     navigate(`/studio?plan=${encodeURIComponent(plan)}`);
   };
 
@@ -98,16 +117,17 @@ export default function Pricing() {
                   <span className="price-value">{billing === 'monthly' ? plan.monthly : plan.yearly}</span>
                   <small>{plan.id === 'free' ? plan.period : billing === 'monthly' ? plan.period : '/bulan, bayar tahunan'}</small>
                 </div>
-                <p className="price-note">{plan.note}</p>
+                <p className="price-note">{plan.id === 'free' ? plan.note : config.paymentsEnabled ? 'Checkout melalui payment provider' : 'Pembayaran demo, belum terhubung'}</p>
                 <ul className="feature-list">
                   {plan.features.map((feature) => <li key={feature}>{feature}</li>)}
                 </ul>
-                <button className={`button button-full${plan.featured ? ' button-primary' : ' button-secondary'}`} type="button" onClick={() => choosePlan(plan.id)}>
-                  {plan.id === 'free' ? 'Mulai gratis' : `Pilih ${plan.name}`}
+                <button className={`button button-full${plan.featured ? ' button-primary' : ' button-secondary'}`} type="button" disabled={Boolean(loading)} onClick={() => choosePlan(plan.id)}>
+                  {loading === plan.id ? 'Menghubungkan…' : plan.id === 'free' ? 'Mulai gratis' : `Pilih ${plan.name}`}
                 </button>
               </article>
             ))}
           </div>
+          {message && <p className="form-status" role="status" style={{ marginTop: '20px' }}>{message}</p>}
         </div>
       </section>
 
